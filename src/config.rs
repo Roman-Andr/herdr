@@ -22,11 +22,11 @@ pub use self::{
         IndexedKeybind, KeyCombo, Keybinds, LiveKeybindConfig,
     },
     model::{
-        validated_sidebar_bounds, AgentPanelSortConfig, Config, ConfigReloadReport,
-        ConfigReloadStatus, HostCursorModeConfig, NewTerminalCwdConfig, PaneBordersConfig,
-        ShellModeConfig, SidebarCollapsedModeConfig, StatusIndicatorStyle, TabBarPositionConfig,
-        ToastClipboardPosition, ToastConfig, ToastDelivery, ToastHerdrPosition,
-        UpdateChannelConfig, MAX_TOAST_DELAY_SECONDS,
+        validated_sidebar_bounds, validated_sidebar_section_split, AgentPanelSortConfig, Config,
+        ConfigReloadReport, ConfigReloadStatus, HostCursorModeConfig, NewTerminalCwdConfig,
+        PaneBordersConfig, ShellModeConfig, SidebarCollapsedModeConfig, StatusIndicatorStyle,
+        TabBarPositionConfig, ToastClipboardPosition, ToastConfig, ToastDelivery,
+        ToastHerdrPosition, UpdateChannelConfig, MAX_TOAST_DELAY_SECONDS,
     },
     sidebar::{
         AgentSidebarToken, AgentsSidebarConfig, SidebarConfig, SidebarTokenStyle,
@@ -122,6 +122,7 @@ impl Config {
             .chain(tab_bar_right_diagnostics(&self.ui.tab_bar_right))
             .chain(window_title_diagnostics(&self.ui.window_title))
             .chain(self.invalid_sidebar_bounds_diagnostic())
+            .chain(self.invalid_sidebar_section_split_diagnostic())
             .chain(self.invalid_headless_size_diagnostic())
             .collect()
     }
@@ -150,6 +151,17 @@ impl Config {
                 format!(
                     "ui.sidebar_min_width ({}) is greater than sidebar_max_width ({})",
                     self.ui.sidebar_min_width, self.ui.sidebar_max_width
+                )
+            })
+    }
+
+    pub(crate) fn invalid_sidebar_section_split_diagnostic(&self) -> Option<String> {
+        validated_sidebar_section_split(self.ui.sidebar_section_split)
+            .is_none()
+            .then(|| {
+                format!(
+                    "ui.sidebar_section_split ({}) must be a finite number between 0.1 and 0.9",
+                    self.ui.sidebar_section_split
                 )
             })
     }

@@ -308,6 +308,14 @@ pub fn validated_sidebar_bounds(min: u16, max: u16) -> Option<(u16, u16)> {
     }
 }
 
+/// Validate `[ui]` sidebar section split ratio (`0.1..=0.9`).
+///
+/// Returns `Some(ratio)` when `ratio` is finite and within `0.1..=0.9`,
+/// `None` otherwise.
+pub fn validated_sidebar_section_split(ratio: f32) -> Option<f32> {
+    (ratio.is_finite() && (0.1..=0.9).contains(&ratio)).then_some(ratio)
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -942,6 +950,8 @@ pub struct UiConfig {
     pub sidebar_min_width: u16,
     /// Maximum sidebar width (columns) when expanded. Default: 36.
     pub sidebar_max_width: u16,
+    /// Fraction of expanded sidebar height allocated to the spaces section (0.1..=0.9). Default: 0.5.
+    pub sidebar_section_split: f32,
     /// Start with the sidebar collapsed. Default: false.
     pub sidebar_start_collapsed: bool,
     /// Collapsed sidebar presentation. Default: compact.
@@ -1201,6 +1211,7 @@ impl Default for UiConfig {
             sidebar_width: 26,
             sidebar_min_width: 18,
             sidebar_max_width: 36,
+            sidebar_section_split: 0.5,
             sidebar_start_collapsed: false,
             sidebar_collapsed_mode: SidebarCollapsedModeConfig::Compact,
             mobile_width_threshold: DEFAULT_MOBILE_WIDTH_THRESHOLD,
@@ -1732,6 +1743,18 @@ sidebar_collapsed_mode = "hidden"
         assert_eq!(validated_sidebar_bounds(0, u16::MAX), Some((0, u16::MAX)));
         assert_eq!(validated_sidebar_bounds(50, 30), None);
         assert_eq!(validated_sidebar_bounds(u16::MAX, 0), None);
+    }
+
+    #[test]
+    fn validated_sidebar_section_split_checks_range() {
+        assert_eq!(validated_sidebar_section_split(0.1), Some(0.1));
+        assert_eq!(validated_sidebar_section_split(0.3), Some(0.3));
+        assert_eq!(validated_sidebar_section_split(0.5), Some(0.5));
+        assert_eq!(validated_sidebar_section_split(0.9), Some(0.9));
+        assert_eq!(validated_sidebar_section_split(0.05), None);
+        assert_eq!(validated_sidebar_section_split(0.95), None);
+        assert_eq!(validated_sidebar_section_split(f32::NAN), None);
+        assert_eq!(validated_sidebar_section_split(f32::INFINITY), None);
     }
 
     #[test]

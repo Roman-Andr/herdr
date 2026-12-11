@@ -109,6 +109,12 @@ impl ClientShellState {
                 if !self.sidebar_width_manual {
                     self.sidebar_width = self.config.sidebar_width;
                 }
+                if !self.sidebar_section_split_manual {
+                    self.sidebar_section_split = crate::config::validated_sidebar_section_split(
+                        self.config.sidebar_section_split,
+                    )
+                    .unwrap_or(0.5);
+                }
                 if self.agent_panel_sort_manual {
                     self.config.agent_panel_sort = agent_panel_sort;
                 }
@@ -139,6 +145,7 @@ impl ClientShellConfig {
             sidebar_width: config.ui.sidebar_width,
             sidebar_min_width: config.ui.sidebar_min_width,
             sidebar_max_width: config.ui.sidebar_max_width,
+            sidebar_section_split: config.ui.sidebar_section_split,
             sidebar_start_collapsed: config.ui.sidebar_start_collapsed,
             sidebar_collapsed_mode: config.ui.sidebar_collapsed_mode,
             mobile_width_threshold: config.ui.mobile_width_threshold,
@@ -359,7 +366,10 @@ impl ClientShellConfig {
         }
 
         if !invalid_section("ui") {
-            if let Some(diagnostic) = config.invalid_sidebar_bounds_diagnostic() {
+            if let Some(diagnostic) = config
+                .invalid_sidebar_bounds_diagnostic()
+                .or_else(|| config.invalid_sidebar_section_split_diagnostic())
+            {
                 diagnostics.push(format!("{diagnostic}; keeping previous [ui] settings"));
             } else {
                 let ui = &config.ui;
@@ -367,6 +377,7 @@ impl ClientShellConfig {
                 self.sidebar_width = ui.sidebar_width;
                 self.sidebar_min_width = ui.sidebar_min_width;
                 self.sidebar_max_width = ui.sidebar_max_width;
+                self.sidebar_section_split = ui.sidebar_section_split;
                 self.sidebar_collapsed_mode = ui.sidebar_collapsed_mode;
                 self.mobile_width_threshold = ui.mobile_width_threshold;
                 self.tab_bar_position = ui.tab_bar_position;
@@ -503,6 +514,7 @@ mod tests {
         let mut shell = ClientShellConfig::from_config(&Config::default());
         let mut next = Config::default();
         next.ui.sidebar_width = 31;
+        next.ui.sidebar_section_split = 0.3;
         next.ui.tab_bar_position = TabBarPositionConfig::Bottom;
         next.ui.agent_panel_sort = crate::config::AgentPanelSortConfig::Priority;
         next.ui.status_indicators = crate::config::StatusIndicatorStyle::Symbols;
@@ -513,6 +525,7 @@ mod tests {
 
         assert!(diagnostics.is_empty());
         assert_eq!(shell.sidebar_width, 31);
+        assert_eq!(shell.sidebar_section_split, 0.3);
         assert_eq!(shell.tab_bar_position, TabBarPositionConfig::Bottom);
         assert_eq!(
             shell.agent_panel_sort,
@@ -585,5 +598,24 @@ mod tests {
             shell.keybinds.prefix,
             vec![(KeyCode::Char('x'), KeyModifiers::CONTROL)]
         );
+    }
+
+    #[test]
+    fn invalid_sidebar_section_split_preserves_previous_ui_settings() {
+        let mut initial = Config::default();
+        initial.ui.sidebar_width = 29;
+        initial.ui.sidebar_section_split = 0.3;
+        let mut shell = ClientShellConfig::from_config(&initial);
+
+        let mut invalid = Config::default();
+        invalid.ui.sidebar_width = 35;
+        invalid.ui.sidebar_section_split = 1.5;
+        let diagnostics = shell.apply_live_config(&invalid, &[], &[]);
+
+        assert_eq!(shell.sidebar_width, 29);
+        assert_eq!(shell.sidebar_section_split, 0.3);
+        assert!(diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.contains("ui.sidebar_section_split")));
     }
 }

@@ -16,6 +16,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) sidebar_width: u16,
     pub(super) sidebar_min_width: u16,
     pub(super) sidebar_max_width: u16,
+    pub(super) sidebar_section_split: f32,
     pub(super) sidebar_start_collapsed: bool,
     pub(super) sidebar_collapsed_mode: SidebarCollapsedModeConfig,
     pub(super) mobile_width_threshold: u16,
@@ -1012,11 +1013,14 @@ impl ClientShellState {
             .sidebar_width
             .unwrap_or(config.sidebar_width)
             .clamp(min_width, max_width);
+        let default_section_split =
+            crate::config::validated_sidebar_section_split(config.sidebar_section_split)
+                .unwrap_or(0.5);
         let sidebar_section_split = preferences
             .sidebar_section_split
             .filter(|split| split.is_finite())
             .map(|split| split.clamp(0.1, 0.9))
-            .unwrap_or(0.5);
+            .unwrap_or(default_section_split);
         if let Some(sort) = preferences.agent_panel_sort {
             config.agent_panel_sort = sort;
         }

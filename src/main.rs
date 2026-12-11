@@ -244,6 +244,9 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Maximum sidebar width when expanded (columns)
 # sidebar_max_width = 36
 
+# Fraction of expanded sidebar height allocated to the spaces section (0.1..=0.9)
+# sidebar_section_split = 0.5
+
 # Start with the sidebar collapsed. Changes take effect on the next launch.
 # sidebar_start_collapsed = false
 
